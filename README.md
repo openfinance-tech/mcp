@@ -547,12 +547,12 @@ Works with both `mcp` 1.x and 2.x (2.x renamed the HTTP client and takes headers
 | Funds | ✍️ `withdraw_to_arbitrum`, ✍️ `set_user_abstraction` |
 | Outcomes (HIP-4) | ✍️ `split_outcome`, ✍️ `merge_outcome`, ✍️ `merge_question`, ✍️ `negate_outcome` |
 
-To fund your Hyperliquid account, ask your agent to bridge USDC through Relay (`relay_get_quote`, then `relay_execute`) to Hyperliquid (chain `1337`), with the address from `hyperliquid` → `get_deposit_address` as the recipient. Withdrawals go back to your own address on Arbitrum.
+To fund your Hyperliquid account, ask your agent to move USDC in through Relay (`relay_get_quote`, then `relay_execute`) to Hyperliquid (chain `1337`, Perps USDC), with the recipient left empty so it lands in your own Hyperliquid account. Your Hyperliquid address (`get_deposit_address`) is your own wallet address, not a bridge: USDC sent to it on Arbitrum stays on Arbitrum until the agent moves it in. If the wallet has no gas on an EVM chain, the agent can use Relay's gas-free route (`usePermit`), and a small fee comes out of the amount. Withdrawals go back to your own address on Arbitrum.
 
 </details>
 
 <details open>
-<summary><b><code>polymarket</code></b>: prediction markets, odds, positions, leaderboards · 32 actions</summary>
+<summary><b><code>polymarket</code></b>: prediction markets, odds, positions, leaderboards · 33 actions</summary>
 
 | Group | Actions |
 |---|---|
@@ -561,9 +561,9 @@ To fund your Hyperliquid account, ask your agent to bridge USDC through Relay (`
 | Traders | `get_leaderboard`, `get_builder_trades` |
 | Your account | `get_user_positions`, `get_user_closed_positions`, `get_user_activity`, `get_user_trades`, `get_user_portfolio`, `get_user_pnl`, `get_deposit_wallet` |
 | Orders | ✍️ `place_order`, ✍️ `place_market_order`, ✍️ `place_orders`, ✍️ `cancel`, `get_order`, `get_user_orders`, `get_order_scoring` |
-| Funds | ✍️ `wrap_collateral`, ✍️ `withdraw_and_bridge`, ✍️ `redeem`, ✍️ `redeem_all` |
+| Funds | ✍️ `wrap_collateral`, ✍️ `withdraw_and_bridge`, `withdraw_status`, ✍️ `redeem`, ✍️ `redeem_all` |
 
-Polymarket orders settle from your Polymarket deposit wallet, not your main wallet. Use `get_deposit_wallet` to find it before funding.
+Polymarket orders settle from your Polymarket deposit wallet, not your main wallet. Use `get_deposit_wallet` to find it before funding. Withdrawals through Polymarket's bridge have a minimum ($2 to most chains); a smaller amount is refused before anything moves.
 
 </details>
 
@@ -572,10 +572,10 @@ Polymarket orders settle from your Polymarket deposit wallet, not your main wall
 | Tool | What it does | |
 |---|---|:-:|
 | `relay_get_quote` | Quote a swap, bridge or bridge-and-swap across 40+ EVM chains and Solana | |
-| `relay_execute` | Execute a Relay quote: signs every step and waits for completion | ✍️ |
+| `relay_execute` | Execute a quote you approved: it runs only if the fresh price still pays at least the approved minimum, then signs every step and waits for completion | ✍️ |
 | `relay_get_status` | Check a Relay transfer by its request ID | |
 | `onchain_jupiter_order` | Quote a Solana swap through Jupiter | |
-| `onchain_jupiter_execute` | Execute a Jupiter swap | ✍️ |
+| `onchain_jupiter_execute` | Execute a Jupiter swap you approved, with the same minimum check | ✍️ |
 | `onchain_send_token` | Send a token between your own wallets on the same chain (EVM or Solana). Any other recipient is refused | ✍️ |
 
 ### Wallet and market data
@@ -759,7 +759,7 @@ Your OpenFinance account. The same wallets are used in the OpenFinance app and o
 <details>
 <summary><b>How do I fund my account?</b></summary>
 
-Send crypto to your wallet address (ask your agent for `get_wallet_addresses`), or ask for a fiat on-ramp link with `get_onramp_url`. Hyperliquid and Polymarket each have their own deposit address; your agent can fetch both. Send only pUSD on Polygon to your Polymarket deposit wallet.
+Send crypto to your wallet address (ask your agent for `get_wallet_addresses`), or ask for a fiat on-ramp link with `get_onramp_url`. Your Hyperliquid account uses your own wallet address; ask your agent to move USDC into it. Polymarket has its own deposit wallet: send only pUSD on Polygon to it.
 
 </details>
 
