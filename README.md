@@ -14,7 +14,7 @@
 <p align="center">
   <a href="#quick-start"><img alt="MCP: Streamable HTTP" src="https://img.shields.io/badge/MCP-Streamable_HTTP-111111?style=flat-square" /></a>
   <a href="#authentication"><img alt="Auth: OAuth or API key" src="https://img.shields.io/badge/Auth-OAuth_%7C_API_key-111111?style=flat-square" /></a>
-  <a href="#tool-reference"><img alt="18 tools, 100+ actions" src="https://img.shields.io/badge/Tools-18_tools_%C2%B7_100%2B_actions-111111?style=flat-square" /></a>
+  <a href="#tool-reference"><img alt="19 tools, 100+ actions" src="https://img.shields.io/badge/Tools-19_tools_%C2%B7_100%2B_actions-111111?style=flat-square" /></a>
   <a href="https://docs.openfinance.tech"><img alt="Docs" src="https://img.shields.io/badge/Docs-docs.openfinance.tech-2563eb?style=flat-square" /></a>
   <a href="https://x.com/openfinancelabs"><img alt="Follow on X" src="https://img.shields.io/badge/X-@openfinancelabs-000000?style=flat-square&logo=x" /></a>
 </p>
@@ -143,9 +143,11 @@ Every call to the server is authenticated. You can sign in two ways; both act on
 | **Secret stored in your client** | A token your client manages | Your API key |
 | **Revoking** | Revoke the authorization from your OpenFinance account | Replace the key in OpenFinance; the old one stops working immediately |
 
-**OAuth sign-in.** The server follows the MCP authorization spec, so supporting clients discover it automatically. When you connect, you sign in to OpenFinance and see which account is being connected; you have to confirm twice before anything is authorized.
+**OAuth sign-in.** The server follows the MCP authorization spec, so supporting clients discover it automatically. When you connect, you sign in to OpenFinance and see which account is being connected; you have to confirm twice before anything is authorized. If your account has an authenticator app, approving also asks for a code from it.
 
-**API key.** Sign in at [openfinance.tech](https://openfinance.tech), open **External AI** in the sidebar, and copy the API key shown under **Connect OpenFinance to your AI**. Keys start with `open_`.
+**API key.** Sign in at [openfinance.tech](https://openfinance.tech), open **External AI** in the sidebar, and create a key. A key is shown only once, when it's made, so copy it then; if you lose it, make a new one. Keys start with `open_`.
+
+**Read-only keys.** When you create a key you can pick **Full access** or **Read only**. A read-only key reads balances, positions, orders, prices, markets and quotes, but every trade, send, launch or other write is refused with `403 read_only_key`. Use one for dashboards, research agents and any tool you trust less.
 
 > [!WARNING]
 > **Treat your API key like a password.** Anyone who has it can place trades and move funds between your own wallets. It can't send funds to anyone else's address: that needs your sign-in on openfinance.tech and a code from your authenticator app. A leaked key can still lose you money through bad trades, including trades into tokens someone else controls, so keep it in an environment variable or your client's secret prompt, never in a file you commit, and never paste it into a shared chat. If it leaks, replace it straight away.
@@ -541,7 +543,7 @@ Works with both `mcp` 1.x and 2.x (2.x renamed the HTTP client and takes headers
 
 ## Tool reference
 
-18 tools. The larger venues (`hyperliquid`, `polymarket` and the launchpads) group many operations behind one tool with an `action` parameter. Actions marked ✍️ change state: they place orders, move funds or sign transactions.
+19 tools. The larger venues (`hyperliquid`, `polymarket` and the launchpads) group many operations behind one tool with an `action` parameter. Actions marked ✍️ change state: they place orders, move funds or sign transactions.
 
 ### Trading venues
 
@@ -574,7 +576,7 @@ To fund your Hyperliquid account, ask your agent to move USDC in through Relay (
 | Orders | ✍️ `place_order`, ✍️ `place_market_order`, ✍️ `place_orders`, ✍️ `cancel`, `get_order`, `get_user_orders`, `get_order_scoring` |
 | Funds | ✍️ `wrap_collateral`, ✍️ `withdraw_and_bridge`, `withdraw_status`, ✍️ `redeem`, ✍️ `redeem_all` |
 
-Polymarket orders settle from your Polymarket deposit wallet, not your main wallet. Use `get_deposit_wallet` to find it before funding. Withdrawals through Polymarket's bridge have a minimum ($2 to most chains); a smaller amount is refused before anything moves.
+Polymarket orders settle from your Polymarket deposit wallet, not your main wallet. Use `get_deposit_wallet` to find it before funding. Winnings from new markets arrive as pUSD; older markets pay USDC.e, which `wrap_collateral` turns into pUSD. Withdrawals through Polymarket's bridge have a minimum ($2 to most chains); a smaller amount is refused before anything moves.
 
 </details>
 
@@ -594,11 +596,14 @@ Polymarket orders settle from your Polymarket deposit wallet, not your main wall
 | Tool | What it does |
 |---|---|
 | `get_wallet_addresses` | Your OpenFinance EVM address (the same on every EVM chain) and Solana address |
-| `onchain_get_address_holdings` | Token and NFT holdings for an address on one chain, with optional USD values |
-| `onchain_get_token_metadata` | Name, symbol, decimals and logo for one or many tokens |
-| `onchain_get_token_usd_price` | Live USD price for one or many tokens |
+| `onchain_get_address_holdings` | The native coin and every token an address holds on one chain, each with its USD price (no NFTs) |
+| `onchain_get_token_metadata` | Name, symbol, decimals and logo for one token or up to 25 |
+| `onchain_get_token_usd_price` | Live USD price for one token or up to 25 in one call |
 | `onchain_search_tokens` | Find a token by name, symbol or address across 200+ chains, with price, volume and liquidity |
 | `get_onramp_url` | A checkout link to buy crypto with card, bank transfer or UPI, paid into your wallet |
+| `get_credits` | Your OpenFinance credits and today's free data lookups. Free to call |
+
+The four `onchain_*` data tools above (search, price, metadata, holdings) are metered: each call uses one lookup from your free daily data, which resets at 00:00 UTC, then your OpenFinance credits. A batch of up to 25 tokens is one lookup; holdings are one lookup per chain. `get_credits` shows what's left. When both run out, the call answers `402 DATA_CREDITS_EXHAUSTED`, and nothing runs or is charged.
 
 ### Token launches
 
@@ -699,7 +704,7 @@ curl -si https://api.openfinance.tech/agent/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | head -3
 ```
 
-With your API key it lists all 18 tools:
+With your API key it lists all 19 tools:
 
 ```bash
 curl -s https://api.openfinance.tech/agent/mcp \
@@ -721,10 +726,13 @@ Choose **Streamable HTTP**, enter the URL, and sign in or add the `x-api-key` he
 
 | Problem | Fix |
 |---|---|
-| `401 Unauthorized` | You're not signed in, or the key is wrong. Re-run your client's sign-in, or copy the key again from **External AI** (it starts with `open_`). |
+| `401 Unauthorized` | You're not signed in, or the key is wrong. Re-run your client's sign-in, or check the key (it starts with `open_`). A key is shown only once, so if you've lost it, create a new one on **External AI**. |
 | Sign-in page says there's no API key on the account | Open [openfinance.tech](https://openfinance.tech) once while signed in so your key is created, then retry. |
 | Tools don't appear after editing config | Most clients only read MCP config at startup. Fully quit and reopen, or use the client's reload-servers command. |
 | `429 Too Many Requests` | You've hit a rate limit. Slow your agent down, then retry. |
+| `402 DATA_CREDITS_EXHAUSTED` | Today's free data lookups and your credits are used up. Nothing ran and nothing was charged. Free data comes back at 00:00 UTC, or load credits on openfinance.tech. `get_credits` shows what's left. |
+| `403 read_only_key` | You connected with a read-only key. Reads work; to trade or move funds, use a full-access key. |
+| `503 HYPERLIQUID_BUSY` on a Hyperliquid read | Hyperliquid limits how often OpenFinance can read it, and that limit (or your share of it) is used up for the moment. Wait a few seconds, or up to a minute if the message says it's your share, and poll less often. Orders, cancels and transfers are never refused for this. |
 | A Polymarket order is rejected for funds | Polymarket trades from your deposit wallet. Ask your agent for `get_deposit_wallet` and fund that address with pUSD on Polygon only; funds sent on the wrong network or as the wrong token can't be recovered. |
 | A send, bridge or withdrawal fails with `403 EXTERNAL_RECIPIENT_NOT_ALLOWED` | Agents can only move funds between your own wallets. To send to someone else, use the Wallet page on openfinance.tech with a code from your authenticator app. |
 | A Solana swap fails with `412` | Your Solana wallet needs to be enabled for agent trading first. Follow the instructions in the error. |
@@ -756,7 +764,7 @@ Write tools instruct the agent to show a summary and wait for your explicit go-a
 <details>
 <summary><b>Can someone with my API key take my money?</b></summary>
 
-Not to their own address. A key can trade and move funds between your own wallets only; sending to anyone else needs your sign-in on openfinance.tech and a code from your authenticator app. It can still trade, and a bad trade, such as buying a token the attacker controls, can lose money to them. There are no server-side trade limits, so keep the key private, fund only what you're willing to risk, and replace it on the **External AI** page if it leaks.
+Not to their own address. A full-access key can trade and move funds between your own wallets only; sending to anyone else needs your sign-in on openfinance.tech and a code from your authenticator app. It can still trade, and a bad trade, such as buying a token the attacker controls, can lose money to them. There are no server-side trade limits, so keep the key private, fund only what you're willing to risk, and replace it on the **External AI** page if it leaks. A tool that only needs to read should get a read-only key, which can't trade at all.
 
 </details>
 

@@ -2,6 +2,18 @@
 
 Notable changes to the OpenFinance MCP server documentation. The server itself is hosted at `https://api.openfinance.tech/agent/mcp`; nothing in this repo runs. Dates are UTC.
 
+## 1.0.2 (2026-12-18)
+
+Documents server changes live since 30 Nov 2026.
+
+- New `get_credits` tool (19 tools in all): the user's credits and today's free data lookups. Free to call.
+- The `onchain_*` data tools (search, price, metadata, holdings) use one lookup per call from the free daily data (resets 00:00 UTC), then credits. A batch of up to 25 tokens is one lookup. When both run out they answer `402 DATA_CREDITS_EXHAUSTED` and nothing is charged.
+- `onchain_get_address_holdings` returns the native coin and every token on one chain, each with its USD price. It no longer returns NFTs.
+- API keys are shown only once, when they're made. A key can be **Read only**: writes are refused with `403 read_only_key`.
+- OAuth consent asks for an authenticator code when the account has one.
+- Polymarket: new markets pay winnings in pUSD; older ones still pay USDC.e (`wrap_collateral` converts it).
+- Troubleshooting: `402 DATA_CREDITS_EXHAUSTED`, `403 read_only_key` and `503 HYPERLIQUID_BUSY`.
+
 ## 1.0.1 (2026-11-30)
 
 Documents server changes live since 29 Nov 2026.
