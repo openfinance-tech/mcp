@@ -22,6 +22,7 @@
 <p align="center">
   <a href="https://glama.ai/mcp/connectors/tech.openfinance/trading"><img alt="Glama score for the OpenFinance MCP connector" src="https://glama.ai/mcp/connectors/tech.openfinance/trading/badges/score.svg" /></a>
   <a href="https://github.com/punkpeye/awesome-remote-mcp-servers"><img alt="Listed in Awesome Remote MCP Servers" src="https://awesome.re/mentioned-badge.svg" /></a>
+  <a href="https://www.tensorblock.co/mcp/servers/github-openfinance-tech-mcp-fbd48f53"><img src="https://mcp-index.tensorblock.co/v1/servers/github-openfinance-tech-mcp-fbd48f53/badge.svg" alt="Indexed on TensorBlock MCP Index" /></a>
 </p>
 
 <p align="center">
