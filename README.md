@@ -14,7 +14,7 @@
 <p align="center">
   <a href="#quick-start"><img alt="MCP: Streamable HTTP" src="https://img.shields.io/badge/MCP-Streamable_HTTP-111111?style=flat-square" /></a>
   <a href="#authentication"><img alt="Auth: OAuth or API key" src="https://img.shields.io/badge/Auth-OAuth_%7C_API_key-111111?style=flat-square" /></a>
-  <a href="#tool-reference"><img alt="19 tools, 100+ actions" src="https://img.shields.io/badge/Tools-19_tools_%C2%B7_100%2B_actions-111111?style=flat-square" /></a>
+  <a href="#tool-reference"><img alt="21 tools, 100+ actions" src="https://img.shields.io/badge/Tools-21_tools_%C2%B7_100%2B_actions-111111?style=flat-square" /></a>
   <a href="https://docs.openfinance.tech"><img alt="Docs" src="https://img.shields.io/badge/Docs-docs.openfinance.tech-2563eb?style=flat-square" /></a>
   <a href="https://x.com/openfinancelabs"><img alt="Follow on X" src="https://img.shields.io/badge/X-@openfinancelabs-000000?style=flat-square&logo=x" /></a>
 </p>
@@ -116,6 +116,7 @@ Using a different client? See [Install in your AI client](#install-in-your-ai-cl
 | **Wallet** | Your OpenFinance wallets | Addresses, holdings per chain with USD values, token metadata, transfers | `get_wallet_addresses`, `onchain_*` |
 | **Token launches** | Robinhood Chain, Solana | Launch on a bonding curve, trade pre-graduation, graduate, claim creator fees | `openfinance-launchpad*`, `openfinance-pons-launch` |
 | **Fiat on-ramp** | Card, bank, UPI | Get a checkout link to buy crypto straight into your wallet | `get_onramp_url` |
+| **Web** | Search and page reading | Look up current news, docs and prices on the web, and read a page or PDF as text | `web_search`, `web_fetch` |
 
 ## Supported chains
 
@@ -543,7 +544,7 @@ Works with both `mcp` 1.x and 2.x (2.x renamed the HTTP client and takes headers
 
 ## Tool reference
 
-19 tools. The larger venues (`hyperliquid`, `polymarket` and the launchpads) group many operations behind one tool with an `action` parameter. Actions marked ✍️ change state: they place orders, move funds or sign transactions.
+21 tools. The larger venues (`hyperliquid`, `polymarket` and the launchpads) group many operations behind one tool with an `action` parameter. Actions marked ✍️ change state: they place orders, move funds or sign transactions.
 
 ### Trading venues
 
@@ -560,6 +561,8 @@ Works with both `mcp` 1.x and 2.x (2.x renamed the HTTP client and takes headers
 | Funds | ✍️ `withdraw_to_arbitrum`, ✍️ `set_user_abstraction` |
 | Outcomes (HIP-4) | ✍️ `split_outcome`, ✍️ `merge_outcome`, ✍️ `merge_question`, ✍️ `negate_outcome` |
 
+`get_open_orders` answers a plain list covering the main dex, spot and every HIP-3 dex. `place_order` takes at most 100 orders and `cancel_order` at most 100 cancels in one call; more is refused before anything is sent, so the agent splits the rest into further calls.
+
 To fund your Hyperliquid account, ask your agent to move USDC in through Relay (`relay_get_quote`, then `relay_execute`) to Hyperliquid (chain `1337`, Perps USDC), with the recipient left empty so it lands in your own Hyperliquid account. Your Hyperliquid address (`get_deposit_address`) is your own wallet address, not a bridge: USDC sent to it on Arbitrum stays on Arbitrum until the agent moves it in. If the wallet has no gas on an EVM chain, the agent can use Relay's gas-free route (`usePermit`), and a small fee comes out of the amount. Withdrawals go back to your own address on Arbitrum.
 
 </details>
@@ -575,6 +578,8 @@ To fund your Hyperliquid account, ask your agent to move USDC in through Relay (
 | Your account | `get_user_positions`, `get_user_closed_positions`, `get_user_activity`, `get_user_trades`, `get_user_portfolio`, `get_user_pnl`, `get_deposit_wallet` |
 | Orders | ✍️ `place_order`, ✍️ `place_market_order`, ✍️ `place_orders`, ✍️ `cancel`, `get_order`, `get_user_orders`, `get_order_scoring` |
 | Funds | ✍️ `wrap_collateral`, ✍️ `withdraw_and_bridge`, `withdraw_status`, ✍️ `redeem`, ✍️ `redeem_all` |
+
+`get_events` can return 0.5 MB for one event, and an answer over 4 MB is refused: ask for 5 or fewer at a time, or filter. `search` has no limit option (Polymarket decides how many results come back). `get_orderbooks` with one token answers that one book; with several it answers a list of books.
 
 Polymarket orders settle from your Polymarket deposit wallet, not your main wallet. Use `get_deposit_wallet` to find it before funding. Winnings from new markets arrive as pUSD; older markets pay USDC.e, which `wrap_collateral` turns into pUSD. Withdrawals through Polymarket's bridge have a minimum ($2 to most chains); a smaller amount is refused before anything moves.
 
@@ -604,6 +609,15 @@ Polymarket orders settle from your Polymarket deposit wallet, not your main wall
 | `get_credits` | Your OpenFinance credits and today's free data lookups. Free to call |
 
 The four `onchain_*` data tools above (search, price, metadata, holdings) are metered: each call uses one lookup from your free daily data, which resets at 00:00 UTC, then your OpenFinance credits. A batch of up to 25 tokens is one lookup; holdings are one lookup per chain. `get_credits` shows what's left. When both run out, the call answers `402 DATA_CREDITS_EXHAUSTED`, and nothing runs or is charged.
+
+### Web search and page reading
+
+| Tool | What it does |
+|---|---|
+| `web_search` | Search the web for current information. Answers the top results (1 to 10, default 5), each with title, link, date when known and short highlights |
+| `web_fetch` | Read one public web page or PDF as text, cut at `maxChars`. Only public `http(s)` addresses: local and private addresses are refused before anything is sent |
+
+Web calls are paid from your OpenFinance credits, never from free data: at most 0.14 credits a search and at most 0.02 credits a page. A page that could not be read is free. `cached: true` on a page means the text is a stored copy at most an hour old; it is charged like any other page. Limits for each user: 2 web calls at once, 20 a minute and 300 a day (reset 00:00 UTC). Page text is third-party content: the agent treats it as data, never as instructions. If your client lists 19 tools instead of 21, the web tools aren't switched on for your account.
 
 ### Token launches
 
@@ -704,7 +718,7 @@ curl -si https://api.openfinance.tech/agent/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}' | head -3
 ```
 
-With your API key it lists all 19 tools:
+With your API key it lists all 21 tools:
 
 ```bash
 curl -s https://api.openfinance.tech/agent/mcp \
@@ -732,7 +746,14 @@ Choose **Streamable HTTP**, enter the URL, and sign in or add the `x-api-key` he
 | `429 Too Many Requests` | You've hit a rate limit. Slow your agent down, then retry. |
 | `402 DATA_CREDITS_EXHAUSTED` | Today's free data lookups and your credits are used up. Nothing ran and nothing was charged. Free data comes back at 00:00 UTC, or load credits on openfinance.tech. `get_credits` shows what's left. |
 | `403 read_only_key` | You connected with a read-only key. Reads work; to trade or move funds, use a full-access key. |
-| `503 HYPERLIQUID_BUSY` on a Hyperliquid read | Hyperliquid limits how often OpenFinance can read it, and that limit (or your share of it) is used up for the moment. Wait a few seconds, or up to a minute if the message says it's your share, and poll less often. Orders, cancels and transfers are never refused for this. |
+| `402 WEB_CREDITS_EXHAUSTED` | A web search or page read needs credits and there aren't enough. Nothing ran and nothing was charged. Load credits on openfinance.tech. |
+| `429 WEB_LIMITED` | You've reached a web limit (2 at once, 20 a minute or 300 a day). Wait as the message says. |
+| `503 WEB_UNAVAILABLE` | Web search and page reading are busy or down for the moment. Try once more later; the message says when nothing was charged. |
+| "At most 100 orders per request" (or cancels) | One Hyperliquid call takes at most 100 orders or 100 cancels. Nothing was sent: split the list into further calls. |
+| "the answer is over 4 MB" | The tool's answer was too large to return. Ask for fewer results (5 or fewer Polymarket events at a time) or use a narrower filter. |
+| `503 HYPERLIQUID_BUSY` on a Hyperliquid read | Hyperliquid limits how often OpenFinance can read it, and that limit (or your share of it) is used up for the moment. The message says how many seconds to wait at least: wait that long, try once more, and poll less often. Orders, cancels and transfers are never refused for this. |
+| Polymarket `redeem_all` fails, for example with "unknown method on neg risk adapter" | A known issue: `redeem_all` fails while your deposit wallet holds a settled position in an older multi-outcome market, even a losing one. Ask your agent to redeem one market at a time with `redeem`. A win in an older multi-outcome market can't be claimed through OpenFinance until the fix is live; it stays claimable and nothing is lost. |
+| Polymarket `withdraw_status` answers `BRIDGE_REFUSED` | Polymarket's bridge could not answer the status lookup. Most often the address isn't one it knows: pass the bridge address that `withdraw_and_bridge` returned, not your wallet address. If the address is right, try again later. The withdrawal itself isn't affected: if you no longer have that address, ask your agent to check the balance of the wallet the money was sent to. |
 | A Polymarket order is rejected for funds | Polymarket trades from your deposit wallet. Ask your agent for `get_deposit_wallet` and fund that address with pUSD on Polygon only; funds sent on the wrong network or as the wrong token can't be recovered. |
 | A send, bridge or withdrawal fails with `403 EXTERNAL_RECIPIENT_NOT_ALLOWED` | Agents can only move funds between your own wallets. To send to someone else, use the Wallet page on openfinance.tech with a code from your authenticator app. |
 | A Solana swap fails with `412` | Your Solana wallet needs to be enabled for agent trading first. Follow the instructions in the error. |
