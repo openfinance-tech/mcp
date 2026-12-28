@@ -2,6 +2,16 @@
 
 Notable changes to the OpenFinance MCP server documentation. The server itself is hosted at `https://api.openfinance.tech/agent/mcp`; nothing in this repo runs. Dates are UTC.
 
+## 1.0.3 (2026-12-28)
+
+Documents server changes live since 18 Dec 2026.
+
+- New `web_search` and `web_fetch` tools (21 tools in all), paid from credits: at most 0.14 credits a search and 0.02 a page. Limits for each user: 2 at once, 20 a minute, 300 a day. New errors: `402 WEB_CREDITS_EXHAUSTED`, `429 WEB_LIMITED`, `503 WEB_UNAVAILABLE`.
+- Hyperliquid: `get_open_orders` always answers a plain list. `place_order` and `cancel_order` take at most 100 items in one call.
+- Polymarket: ask `get_events` for 5 or fewer at a time; a tool answer over 4 MB is refused. `get_orderbooks` answers one book for one token and a list for several.
+- Troubleshooting: `redeem_all` failing on older multi-outcome markets (known issue, redeem one market at a time), and `withdraw_status` answering `BRIDGE_REFUSED` when the bridge can't answer, most often for an address it doesn't know.
+- If a client lists 19 tools, the web tools aren't switched on for that account.
+
 ## 1.0.2 (2026-12-18)
 
 Documents server changes live since 30 Nov 2026.
